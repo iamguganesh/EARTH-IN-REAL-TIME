@@ -213,8 +213,6 @@ async function initApod() {
     console.log("🌌 Fetching NASA APOD gallery...");
 
     const response = await fetch("/api/apod?count=5");
-    if (!response.ok) throw new Error(`API returned HTTP ${response.status}`);
-
     const data = await response.json();
     console.log("🌌 NASA APOD response:", data);
 
@@ -252,10 +250,11 @@ async function initApod() {
     loading.hidden = true;
     errorBox.hidden = true;
     grid.hidden = false;
-  } catch (err) {
+   } catch (err) {
     console.error("❌ APOD error:", err);
     loading.hidden = true;
     grid.hidden = true;
+    errorBox.textContent = err.message;
     errorBox.hidden = false;
   }
 }

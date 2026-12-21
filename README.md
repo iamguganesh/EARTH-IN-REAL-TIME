@@ -97,6 +97,7 @@ project/
   message instead.
 - No API keys are hardcoded anywhere in the source. They're read from
   environment variables in `config.py` via `.env`.
+  - If NASA's service fails, the APOD section shows the reason instead of loading forever.
 
 ## References
 
