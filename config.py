@@ -25,7 +25,7 @@ class Config:
 
     # Base API endpoints
     OPENWEATHER_BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
-    NASA_APOD_URL = "https://api.nasa.gov/planetary/apod"
+    NASA_APOD_URL = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
 
     # Request timeout (seconds) for outbound API calls
     REQUEST_TIMEOUT = 20

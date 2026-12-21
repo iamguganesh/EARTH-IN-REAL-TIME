@@ -10,6 +10,8 @@ Run with:
     python app.py
 """
 import math
+import re
+from html import unescape
 import random
 from datetime import datetime, timedelta, timezone
 
@@ -257,71 +259,56 @@ def api_weather():
             "error": "Received an unexpected response from the weather service.",
         }), 502
 
-
 @app.route("/api/apod")
 def api_apod():
     """
     Fetch NASA's last N Astronomy Pictures of the Day (a small gallery).
     Query param: ?count=<1-10>  (default 5)
     """
-    api_key = app.config["NASA_API_KEY"]
-
     count = request.args.get("count", default=5, type=int) or 5
-    count = max(1, min(count, 10))  # keep requests small and sane
+    count = max(1, min(count, 10))
 
     end_date = datetime.now(timezone.utc).date()
     start_date = end_date - timedelta(days=count - 1)
+
+    def clean(text):
+        text = re.sub(r"<[^>]+>", "", text or "")
+        text = " ".join(unescape(text).split())
+        return text.removeprefix("Explanation:").strip()
 
     try:
         response = requests.get(
             app.config["NASA_APOD_URL"],
             params={
-                "api_key": api_key,
-                "start_date": start_date.isoformat(),
-                "end_date": end_date.isoformat(),
+                "date_from": start_date.strftime("%y%m%d"),
+                "date_to": end_date.strftime("%y%m%d"),
+                "per_page": count,
             },
+            headers={"User-Agent": "earth-in-real-time/1.0"},
             timeout=app.config["REQUEST_TIMEOUT"],
         )
-    except requests.exceptions.RequestException as exc:
+        response.raise_for_status()
+        entries = response.json()
+        if not isinstance(entries, list):
+            raise ValueError("Unexpected response format")
+    except (requests.exceptions.RequestException, ValueError) as exc:
         app.logger.error("NASA APOD request failed: %s", exc)
         return jsonify({
             "success": False,
-            "error": "Could not reach NASA's servers right now. Please try again later.",
+            "error": "Could not load NASA's pictures right now. Please try again later.",
         }), 502
 
-    if response.status_code != 200:
-        try:
-            nasa_message = response.json().get("error", {}).get("message")
-        except ValueError:
-            nasa_message = response.text[:200]
-
-        app.logger.error("NASA APOD returned %s: %s", response.status_code, nasa_message)
-
-        if response.status_code == 429:
-            error = "NASA's rate limit was hit (DEMO_KEY allows only 30 requests/hour). Get a free personal key at https://api.nasa.gov and set NASA_API_KEY."
-        elif response.status_code == 403:
-            error = "NASA rejected the API key. Check that NASA_API_KEY is set correctly."
-        else:
-            error = f"NASA's Picture of the Day service returned an error ({response.status_code})."
-
-        return jsonify({"success": False, "error": error}), 502
-
-    data = response.json()
-
-    # A single-day request returns a dict; a date-range request returns a
-    # list. We always request a range, but handle both just in case.
-    entries = data if isinstance(data, list) else [data]
     entries.sort(key=lambda d: d.get("date", ""), reverse=True)
 
     items = []
     for entry in entries:
         media_type = entry.get("media_type", "unknown")
-        url = (entry.get("hdurl") or entry.get("url", "")) if media_type == "image" else entry.get("url", "")
+        url = entry.get("hdurl") if media_type == "image" else entry.get("url")
         items.append({
             "media_type": media_type,
-            "url": url,
-            "title": entry.get("title", "NASA Picture of the Day"),
-            "explanation": entry.get("explanation", ""),
+            "url": url or "",
+            "title": clean(entry.get("title")) or "NASA Picture of the Day",
+            "explanation": clean(entry.get("explanation")),
             "date": entry.get("date", ""),
         })
 
