@@ -333,7 +333,7 @@ def google_verification():
         "google59f5e3900c90b4e8.html"
     )
 
- @app.route("/sitemap.xml")
+@app.route("/sitemap.xml")
 def sitemap():
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
