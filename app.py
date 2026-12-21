@@ -332,6 +332,16 @@ def google_verification():
         app.root_path,
         "google59f5e3900c90b4e8.html"
     )
+
+ @app.route("/sitemap.xml")
+def sitemap():
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        '<url><loc>https://earth-in-real-time-1.onrender.com/</loc></url>'
+        '</urlset>'
+    )
+    return app.response_class(xml, mimetype="application/xml")
 # ---------------------------------------------------------------------------
 # Error handlers
 # ---------------------------------------------------------------------------
